@@ -154,9 +154,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               typeof existing.qrImageUrl === 'string' ? existing.qrImageUrl : undefined,
           };
         });
+        const rawCity = typeof raw.cityPlaceholder === 'string' ? raw.cityPlaceholder : '';
+        const rawAddr = typeof raw.addressPlaceholder === 'string' ? raw.addressPlaceholder : '';
+        const rawHours = typeof raw.hoursPlaceholder === 'string' ? raw.hoursPlaceholder : '';
         setShowroomSettings({
           ...DEFAULT_SHOWROOM_SETTINGS,
           ...raw,
+          cityPlaceholder:
+            rawCity && !/editable in admin|placeholder/i.test(rawCity)
+              ? rawCity
+              : DEFAULT_SHOWROOM_SETTINGS.cityPlaceholder,
+          addressPlaceholder:
+            rawAddr && !/editable in admin|placeholder/i.test(rawAddr)
+              ? rawAddr
+              : DEFAULT_SHOWROOM_SETTINGS.addressPlaceholder,
+          hoursPlaceholder:
+            rawHours && !/editable in admin|placeholder/i.test(rawHours)
+              ? rawHours
+              : DEFAULT_SHOWROOM_SETTINGS.hoursPlaceholder,
           wallets: normalizedWallets,
           distancePresets:
             Array.isArray(raw.distancePresets) && raw.distancePresets.length > 0

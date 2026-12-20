@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowRight,
   CalendarClock,
   CheckCircle2,
@@ -469,20 +468,7 @@ export const TestDriveOrderPage: React.FC = () => {
                 <Coins className="w-5 h-5 text-amber-600" />
                 3. Crypto-Only Dispatch Payment
               </h2>
-              <span className="text-xs font-semibold uppercase tracking-wider text-amber-700">
-                No Cards / No Stripe
-              </span>
             </div>
-
-            {!showroomSettings.walletsConfigured ? (
-              <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
-                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                <span>
-                  Demo/placeholder wallet addresses are shown below. Before accepting real funds,
-                  replace them with your live wallet addresses in <strong>Admin Panel &rarr; Crypto Wallets</strong>.
-                </span>
-              </div>
-            ) : null}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {enabledWallets.map((w) => {

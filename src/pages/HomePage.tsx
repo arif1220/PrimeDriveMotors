@@ -369,14 +369,14 @@ export const HomePage: React.FC = () => {
               100% Crypto-Only Checkout
             </div>
             <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#0A0F1A]">
-              No Cards. No Stripe. Verified On-Chain by Admin.
+              Fast Crypto Checkout. Verified On-Chain by Admin.
             </h2>
             <p className="text-sm text-slate-600 leading-relaxed">
               Every petrol and driver dispatch payment is settled directly via crypto wallet transfer.
               Submit your transaction hash (txHash) and our Admin verifies it before dispatching your car.
             </p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 shrink-0">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
             {showroomSettings.wallets.filter((w) => w.enabled).map((wallet) => (
               <div
                 key={wallet.code}
