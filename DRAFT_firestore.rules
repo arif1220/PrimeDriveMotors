@@ -1,0 +1,454 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email == 'arifmahr993@gmail.com' && request.auth.token.email_verified == true)
+      );
+    }
+
+    function isDriver() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/drivers/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/drivers/$(request.auth.uid)).data.active == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidUser(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'createdAt', 'updatedAt']) &&
+        data.uid == uid &&
+        isBoundedString(data.email, 3, 200) &&
+        isBoundedString(data.displayName, 1, 120) &&
+        data.role in ['customer', 'driver', 'admin'] &&
+        isOptionalString(data, 'phone', 40) &&
+        (!('savedAddresses' in data) || (data.savedAddresses is list && data.savedAddresses.size() <= 20)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCar(data, id) {
+      return data.keys().hasAll(['id', 'slug', 'make', 'model', 'year', 'title', 'category', 'priceUsd', 'fuelType', 'transmission', 'drivetrain', 'kmPerLiter', 'stockStatus']) &&
+        data.id == id &&
+        isBoundedString(data.slug, 1, 120) &&
+        isBoundedString(data.make, 1, 80) &&
+        isBoundedString(data.model, 1, 100) &&
+        data.year is number && data.year >= 1980 && data.year <= 2035 &&
+        isBoundedString(data.title, 1, 160) &&
+        isBoundedString(data.category, 1, 80) &&
+        data.priceUsd is number && data.priceUsd >= 0 && data.priceUsd <= 50000000 &&
+        data.fuelType in ['Petrol', 'Hybrid', 'Electric', 'Diesel'] &&
+        data.transmission in ['Automatic', 'Dual-Clutch', 'Single-Speed EV', 'Manual'] &&
+        data.drivetrain in ['AWD', 'RWD', 'FWD', '4WD'] &&
+        data.kmPerLiter is number && data.kmPerLiter > 0 && data.kmPerLiter <= 200 &&
+        data.stockStatus in ['available', 'reserved', 'sold'] &&
+        isOptionalString(data, 'tagline', 240) &&
+        isOptionalString(data, 'description', 2000) &&
+        isOptionalString(data, 'imageUrl', 600) &&
+        (!('features' in data) || (data.features is list && data.features.size() <= 40));
+    }
+
+    function isValidShowroomSettings(data, id) {
+      return data.keys().hasAll(['id', 'brandName', 'petrolPricePerLiterUsd', 'electricRatePerUnitUsd', 'baseDriverFeeUsd', 'driverRatePerKmUsd', 'roundTripFuel', 'maxDeliveryDistanceKm', 'wallets']) &&
+        data.id == id &&
+        isBoundedString(data.brandName, 1, 100) &&
+        data.petrolPricePerLiterUsd is number && data.petrolPricePerLiterUsd > 0 && data.petrolPricePerLiterUsd <= 50 &&
+        data.electricRatePerUnitUsd is number && data.electricRatePerUnitUsd > 0 && data.electricRatePerUnitUsd <= 50 &&
+        data.baseDriverFeeUsd is number && data.baseDriverFeeUsd >= 0 && data.baseDriverFeeUsd <= 5000 &&
+        data.driverRatePerKmUsd is number && data.driverRatePerKmUsd >= 0 && data.driverRatePerKmUsd <= 100 &&
+        data.roundTripFuel is bool &&
+        data.maxDeliveryDistanceKm is number && data.maxDeliveryDistanceKm >= 1 && data.maxDeliveryDistanceKm <= 2000 &&
+        (!('installmentAnnualRatePct' in data) || (data.installmentAnnualRatePct is number && data.installmentAnnualRatePct >= 0 && data.installmentAnnualRatePct <= 60)) &&
+        (!('minDownPaymentPct' in data) || (data.minDownPaymentPct is number && data.minDownPaymentPct >= 0 && data.minDownPaymentPct <= 90)) &&
+        data.wallets is list && data.wallets.size() <= 12 &&
+        (!('distancePresets' in data) || (data.distancePresets is list && data.distancePresets.size() <= 12));
+    }
+
+    function isValidOrder(data, id) {
+      return data.keys().hasAll([
+          'id', 'customerId', 'customerName', 'customerEmail', 'carId', 'carTitle',
+          'carPriceUsd', 'deliveryAddress', 'distanceKm', 'fuelCostUsd', 'driverFeeUsd',
+          'totalDispatchUsd', 'cryptoCurrency', 'cryptoAmount', 'walletAddress',
+          'cryptoPaymentStatus', 'orderStatus', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == id &&
+        isBoundedString(data.customerId, 1, 128) &&
+        isBoundedString(data.customerName, 1, 120) &&
+        isBoundedString(data.customerEmail, 3, 200) &&
+        isBoundedString(data.carId, 1, 128) &&
+        isBoundedString(data.carTitle, 1, 160) &&
+        data.carPriceUsd is number && data.carPriceUsd >= 0 && data.carPriceUsd <= 50000000 &&
+        isBoundedString(data.deliveryAddress, 3, 400) &&
+        data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 2000 &&
+        data.fuelCostUsd is number && data.fuelCostUsd >= 0 && data.fuelCostUsd <= 50000 &&
+        data.driverFeeUsd is number && data.driverFeeUsd >= 0 && data.driverFeeUsd <= 50000 &&
+        data.totalDispatchUsd is number && data.totalDispatchUsd >= 0 && data.totalDispatchUsd <= 100000 &&
+        data.cryptoCurrency in ['USDT_TRC20', 'USDT_ERC20', 'BTC', 'ETH', 'SOL', 'BNB'] &&
+        data.cryptoAmount is number && data.cryptoAmount >= 0 && data.cryptoAmount <= 10000000 &&
+        isBoundedString(data.walletAddress, 1, 200) &&
+        data.cryptoPaymentStatus in ['awaiting_payment', 'submitted', 'verified', 'rejected'] &&
+        data.orderStatus in [
+          'Dispatch Requested',
+          'Crypto Payment Submitted',
+          'Payment Verified',
+          'Driver Dispatched',
+          'Arrived for Test Drive',
+          'Inspection / Test Drive',
+          'Order Confirmed',
+          'Declined After Drive',
+          'Cancelled'
+        ] &&
+        isOptionalString(data, 'txHash', 200) &&
+        isOptionalString(data, 'senderWallet', 200) &&
+        isOptionalString(data, 'paymentProofUrl', 300000) &&
+        isOptionalString(data, 'customerPhone', 40) &&
+        isOptionalString(data, 'deliveryCity', 120) &&
+        isOptionalString(data, 'customerNotes', 1000) &&
+        isOptionalString(data, 'driverNotes', 1000) &&
+        isOptionalString(data, 'adminNotes', 1000) &&
+        isOptionalString(data, 'assignedDriverId', 128) &&
+        isOptionalString(data, 'assignedDriverName', 120) &&
+        (!('purchasePlan' in data) || data.purchasePlan in ['full', 'installment']) &&
+        (!('installmentMonths' in data) || (data.installmentMonths is number && data.installmentMonths >= 12 && data.installmentMonths <= 48)) &&
+        (!('downPaymentPct' in data) || (data.downPaymentPct is number && data.downPaymentPct >= 0 && data.downPaymentPct <= 90)) &&
+        (!('downPaymentUsd' in data) || (data.downPaymentUsd is number && data.downPaymentUsd >= 0 && data.downPaymentUsd <= 50000000)) &&
+        (!('monthlyInstallmentUsd' in data) || (data.monthlyInstallmentUsd is number && data.monthlyInstallmentUsd >= 0 && data.monthlyInstallmentUsd <= 10000000)) &&
+        (!('totalInstallmentPayableUsd' in data) || (data.totalInstallmentPayableUsd is number && data.totalInstallmentPayableUsd >= 0 && data.totalInstallmentPayableUsd <= 100000000)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCryptoPayment(data, id) {
+      return data.keys().hasAll([
+          'id', 'orderId', 'customerId', 'customerEmail', 'currency', 'network',
+          'amountUsd', 'cryptoAmount', 'walletAddress', 'txHash', 'purpose',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == id &&
+        isBoundedString(data.orderId, 1, 128) &&
+        isBoundedString(data.customerId, 1, 128) &&
+        isBoundedString(data.customerEmail, 3, 200) &&
+        data.currency in ['USDT_TRC20', 'USDT_ERC20', 'BTC', 'ETH', 'SOL', 'BNB'] &&
+        isBoundedString(data.network, 1, 80) &&
+        data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 100000 &&
+        data.cryptoAmount is number && data.cryptoAmount > 0 && data.cryptoAmount <= 10000000 &&
+        isBoundedString(data.walletAddress, 1, 200) &&
+        isBoundedString(data.txHash, 8, 200) &&
+        data.purpose == 'petrol_and_driver_dispatch' &&
+        data.status in ['submitted', 'verified', 'rejected'] &&
+        isOptionalString(data, 'senderWallet', 200) &&
+        isOptionalString(data, 'paymentProofUrl', 300000) &&
+        isOptionalString(data, 'adminNote', 1000) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSupportChat(data, chatId) {
+      return data.keys().hasAll([
+          'id', 'customerId', 'customerName', 'customerEmail', 'status',
+          'subject', 'lastMessageText', 'lastSenderRole', 'unreadForAdmin',
+          'unreadForCustomer', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id == chatId &&
+        data.customerId == chatId &&
+        isBoundedString(data.customerName, 1, 120) &&
+        isBoundedString(data.customerEmail, 3, 200) &&
+        data.status in ['open', 'closed'] &&
+        isBoundedString(data.subject, 1, 160) &&
+        isBoundedString(data.lastMessageText, 0, 500) &&
+        data.lastSenderRole in ['customer', 'admin'] &&
+        data.unreadForAdmin is number && data.unreadForAdmin >= 0 && data.unreadForAdmin <= 10000 &&
+        data.unreadForCustomer is number && data.unreadForCustomer >= 0 && data.unreadForCustomer <= 10000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChatMessage(data, id, chatId) {
+      return data.keys().hasAll(['id', 'chatId', 'senderUid', 'senderName', 'senderRole', 'text', 'createdAt']) &&
+        data.id == id &&
+        data.chatId == chatId &&
+        isBoundedString(data.senderUid, 1, 128) &&
+        isBoundedString(data.senderName, 1, 120) &&
+        data.senderRole in ['customer', 'admin'] &&
+        isBoundedString(data.text, 1, 2000) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidReview(data, id) {
+      return data.keys().hasAll(['id', 'customerId', 'customerName', 'carTitle', 'rating', 'comment', 'approved', 'createdAt']) &&
+        data.id == id &&
+        isBoundedString(data.customerId, 1, 128) &&
+        isBoundedString(data.customerName, 1, 120) &&
+        isBoundedString(data.carTitle, 1, 160) &&
+        data.rating is number && data.rating >= 1 && data.rating <= 5 &&
+        isBoundedString(data.comment, 3, 1500) &&
+        data.approved is bool &&
+        data.createdAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid) &&
+        isValidUser(incoming(), uid) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        ((isOwner(uid) && incoming().role == 'customer') || isAdmin());
+      allow update: if isValidId(uid) &&
+        isValidUser(incoming(), uid) &&
+        incoming().updatedAt == request.time &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().uid == existing().uid &&
+        (
+          (isOwner(uid) &&
+            incoming().role == existing().role &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phone', 'savedAddresses', 'updatedAt'])) ||
+          isAdmin()
+        );
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /drivers/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /cars/{carId} {
+      allow get: if isValidId(carId);
+      allow list: if true;
+      allow create: if isValidId(carId) && isAdmin() && isValidCar(incoming(), carId);
+      allow update: if isValidId(carId) && isAdmin() &&
+        isValidCar(incoming(), carId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'slug', 'make', 'model', 'year', 'title', 'category', 'priceUsd',
+          'mileageKm', 'fuelType', 'transmission', 'engine', 'horsepower',
+          'drivetrain', 'exteriorColor', 'interiorColor', 'seats', 'kmPerLiter',
+          'vinPlaceholder', 'stockStatus', 'featured', 'imageUrl', 'tagline',
+          'description', 'features', 'accentTone', 'updatedAt'
+        ]);
+      allow delete: if isValidId(carId) && isAdmin();
+    }
+
+    match /showroomSettings/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId) && isAdmin() && isValidShowroomSettings(incoming(), docId);
+      allow update: if isValidId(docId) && isAdmin() &&
+        isValidShowroomSettings(incoming(), docId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'brandName', 'tagline', 'cityPlaceholder', 'addressPlaceholder',
+          'hoursPlaceholder', 'petrolPricePerLiterUsd', 'electricRatePerUnitUsd',
+          'baseDriverFeeUsd', 'driverRatePerKmUsd', 'roundTripFuel',
+          'maxDeliveryDistanceKm', 'walletsConfigured', 'installmentAnnualRatePct',
+          'minDownPaymentPct', 'wallets', 'distancePresets', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() ||
+        (isSignedIn() && existing().customerId == request.auth.uid) ||
+        (isDriver() && existing().assignedDriverId == request.auth.uid)
+      );
+      allow list: if isAdmin() ||
+        (isSignedIn() && resource.data.customerId == request.auth.uid) ||
+        (isDriver() && resource.data.assignedDriverId == request.auth.uid);
+      allow create: if isValidId(orderId) &&
+        isSignedIn() &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().cryptoPaymentStatus in ['awaiting_payment', 'submitted'] &&
+        incoming().orderStatus in ['Dispatch Requested', 'Crypto Payment Submitted'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().customerId == existing().customerId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isSignedIn() &&
+            existing().customerId == request.auth.uid &&
+            incoming().fuelCostUsd == existing().fuelCostUsd &&
+            incoming().driverFeeUsd == existing().driverFeeUsd &&
+            incoming().totalDispatchUsd == existing().totalDispatchUsd &&
+            incoming().carPriceUsd == existing().carPriceUsd &&
+            (
+              // Submit or resubmit crypto txHash proof (never self-verify!)
+              (
+                existing().cryptoPaymentStatus in ['awaiting_payment', 'submitted', 'rejected'] &&
+                incoming().cryptoPaymentStatus == 'submitted' &&
+                incoming().orderStatus == 'Crypto Payment Submitted' &&
+                'txHash' in incoming() &&
+                isBoundedString(incoming().txHash, 8, 200) &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+                  'txHash', 'senderWallet', 'paymentProofUrl', 'cryptoCurrency', 'cryptoNetwork',
+                  'cryptoAmount', 'walletAddress', 'cryptoPaymentStatus',
+                  'orderStatus', 'updatedAt'
+                ])
+              ) ||
+              // Cancel before dispatch
+              (
+                existing().orderStatus in ['Dispatch Requested', 'Crypto Payment Submitted'] &&
+                incoming().orderStatus == 'Cancelled' &&
+                incoming().cryptoPaymentStatus == existing().cryptoPaymentStatus &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus', 'customerNotes', 'updatedAt'])
+              ) ||
+              // Confirm or decline after doorstep inspection & test drive
+              (
+                existing().orderStatus in ['Arrived for Test Drive', 'Inspection / Test Drive'] &&
+                incoming().orderStatus in ['Order Confirmed', 'Declined After Drive'] &&
+                incoming().cryptoPaymentStatus == existing().cryptoPaymentStatus &&
+                request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus', 'customerNotes', 'updatedAt'])
+              )
+            )
+          ) ||
+          (
+            isDriver() &&
+            existing().assignedDriverId == request.auth.uid &&
+            incoming().cryptoPaymentStatus == existing().cryptoPaymentStatus &&
+            incoming().orderStatus in ['Driver Dispatched', 'Arrived for Test Drive', 'Inspection / Test Drive'] &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['orderStatus', 'driverNotes', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /cryptoPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && (
+        isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(paymentId) &&
+        isSignedIn() &&
+        isValidCryptoPayment(incoming(), paymentId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'submitted' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(paymentId) && isAdmin() &&
+        isValidCryptoPayment(incoming(), paymentId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminNote', 'updatedAt']);
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    match /supportChats/{chatId} {
+      allow get: if isValidId(chatId) && (isOwner(chatId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(chatId) &&
+        (isOwner(chatId) || isAdmin()) &&
+        isValidSupportChat(incoming(), chatId) &&
+        incoming().status == 'open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(chatId) &&
+        isValidSupportChat(incoming(), chatId) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().customerId == existing().customerId &&
+        incoming().updatedAt == request.time &&
+        (
+          isAdmin() ||
+          (
+            isOwner(chatId) &&
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'customerName', 'subject', 'lastMessageText', 'lastSenderRole',
+              'unreadForAdmin', 'unreadForCustomer', 'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(chatId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(chatId) && isValidId(messageId) && (isOwner(chatId) || isAdmin());
+        allow list: if isValidId(chatId) && (isOwner(chatId) || isAdmin());
+        allow create: if isValidId(chatId) && isValidId(messageId) &&
+          isValidChatMessage(incoming(), messageId, chatId) &&
+          incoming().senderUid == request.auth.uid &&
+          incoming().createdAt == request.time &&
+          (
+            (isOwner(chatId) && incoming().senderRole == 'customer') ||
+            (isAdmin() && incoming().senderRole == 'admin')
+          );
+        allow update: if false;
+        allow delete: if isValidId(chatId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    match /reviews/{reviewId} {
+      allow get: if isValidId(reviewId) && (
+        existing().approved == true || isAdmin() || (isSignedIn() && existing().customerId == request.auth.uid)
+      );
+      allow list: if resource.data.approved == true || isAdmin() || (isSignedIn() && resource.data.customerId == request.auth.uid);
+      allow create: if isValidId(reviewId) &&
+        isSignedIn() &&
+        isValidReview(incoming(), reviewId) &&
+        incoming().customerId == request.auth.uid &&
+        incoming().approved == false &&
+        incoming().createdAt == request.time;
+      allow update: if isValidId(reviewId) && isAdmin() &&
+        isValidReview(incoming(), reviewId) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['approved', 'rating', 'comment']);
+      allow delete: if isValidId(reviewId) && isAdmin();
+    }
+
+    match /websiteContent/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create, update: if isValidId(docId) && isAdmin();
+      allow delete: if false;
+    }
+
+    match /newsletter/{subId} {
+      allow get, list, delete: if isAdmin();
+      allow create: if isValidId(subId) &&
+        incoming().keys().hasAll(['id', 'email', 'createdAt']) &&
+        incoming().id == subId &&
+        isBoundedString(incoming().email, 3, 200) &&
+        incoming().createdAt == request.time;
+      allow update: if false;
+    }
+  }
+}

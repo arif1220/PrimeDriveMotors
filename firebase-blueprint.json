@@ -1,0 +1,58 @@
+{
+  "entities": {
+    "users": {
+      "description": "User profiles for customers, drivers, and admins",
+      "requiredFields": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "admins": {
+      "description": "Registry of verified administrators controlling showroom, crypto verification, and live support chat",
+      "requiredFields": ["uid", "email", "displayName", "createdAt"]
+    },
+    "drivers": {
+      "description": "Verified test-drive delivery drivers assigned by Admin",
+      "requiredFields": ["uid", "email", "displayName", "active", "createdAt"]
+    },
+    "cars": {
+      "description": "Public car showroom inventory with fuel economy (kmPerLiter) for distance-based petrol cost calculations",
+      "requiredFields": ["id", "slug", "make", "model", "year", "title", "category", "priceUsd", "fuelType", "transmission", "drivetrain", "kmPerLiter", "stockStatus"]
+    },
+    "showroomSettings": {
+      "description": "Admin-editable petrol price, driver fee rates, distance presets, and public crypto deposit wallet addresses",
+      "requiredFields": ["id", "brandName", "petrolPricePerLiterUsd", "electricRatePerUnitUsd", "baseDriverFeeUsd", "driverRatePerKmUsd", "roundTripFuel", "maxDeliveryDistanceKm", "wallets"]
+    },
+    "orders": {
+      "description": "Online car test-drive orders with distance-based petrol + driver crypto fee and post-drive purchase confirmation",
+      "requiredFields": ["id", "customerId", "customerName", "customerEmail", "carId", "carTitle", "carPriceUsd", "deliveryAddress", "distanceKm", "fuelCostUsd", "driverFeeUsd", "totalDispatchUsd", "cryptoCurrency", "cryptoAmount", "walletAddress", "cryptoPaymentStatus", "orderStatus", "createdAt", "updatedAt"]
+    },
+    "cryptoPayments": {
+      "description": "Submitted crypto txHash proofs for doorstep petrol and driver dispatch fees; verified exclusively by Admin",
+      "requiredFields": ["id", "orderId", "customerId", "customerEmail", "currency", "network", "amountUsd", "cryptoAmount", "walletAddress", "txHash", "purpose", "status", "createdAt", "updatedAt"]
+    },
+    "supportChats": {
+      "description": "Real-time customer support chat threads controlled exclusively via Admin Panel",
+      "requiredFields": ["id", "customerId", "customerName", "customerEmail", "status", "subject", "lastMessageText", "lastSenderRole", "unreadForAdmin", "unreadForCustomer", "createdAt", "updatedAt"]
+    },
+    "supportChats/{chatId}/messages": {
+      "description": "Immutable live chat messages exchanged between customer and verified Admin",
+      "requiredFields": ["id", "chatId", "senderUid", "senderName", "senderRole", "text", "createdAt"]
+    },
+    "reviews": {
+      "description": "Customer reviews requiring Admin approval before appearing publicly",
+      "requiredFields": ["id", "customerId", "customerName", "carTitle", "rating", "comment", "approved", "createdAt"]
+    },
+    "websiteContent": {
+      "description": "Admin-editable legal templates and showroom announcement copy",
+      "requiredFields": ["id", "legalPages"]
+    },
+    "newsletter": {
+      "description": "Public newsletter subscriptions readable only by Admin",
+      "requiredFields": ["id", "email", "createdAt"]
+    }
+  },
+  "accessPolicy": {
+    "bootstrappedAdminEmail": "arifmahr993@gmail.com",
+    "requiresEmailVerifiedForAdminEmail": true,
+    "paymentModel": "crypto-only",
+    "supportChannel": "admin-panel-live-chat-only"
+  }
+}

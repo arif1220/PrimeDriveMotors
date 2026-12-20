@@ -1,0 +1,6 @@
+{
+  "name": "American HomePro",
+  "description": "PrimeDrive Motors luxury car showroom with doorstep test-drive ordering, distance-based petrol and driver crypto checkout, and Admin Panel live chat support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
