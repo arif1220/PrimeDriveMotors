@@ -3,6 +3,7 @@ import test from 'node:test';
 import {
   calculateDispatchQuote,
   calculateDriverFeeUsd,
+  calculateEvDriverOnlyQuote,
   calculateFuelCostUsd,
   calculateInstallmentPlan,
   canTransitionOrderStatus,
@@ -59,12 +60,22 @@ test('calculateDispatchQuote switches cleanly between petrol and EV', () => {
     20,
     settings,
   );
-  assert.equal(evQuote.fuelUnitLabel, 'kWh eq.');
-  assert.equal(evQuote.fuelCostUsd, 3.6); // (40 / 5) * 0.45
-  assert.equal(evQuote.totalDispatchUsd, 34.6);
+  assert.equal(evQuote.evDriverOnly, true);
+  assert.equal(evQuote.fuelCostUsd, 0);
+  assert.equal(evQuote.baseDriverFeeUsd, 0);
+  assert.equal(evQuote.driverFeeUsd, 16); // 20 km * $0.80/km only
+  assert.equal(evQuote.totalDispatchUsd, 16);
+
+  const directEv = calculateEvDriverOnlyQuote(25, 0.9);
+  assert.equal(directEv.fuelCostUsd, 0);
+  assert.equal(directEv.baseDriverFeeUsd, 0);
+  assert.equal(directEv.totalDispatchUsd, 22.5);
+  const unlimitedEv = calculateEvDriverOnlyQuote(2500, 0.9, 100);
+  assert.equal(unlimitedEv.distanceKm, 2500);
+  assert.equal(unlimitedEv.totalDispatchUsd, 2250);
 });
 
-test('calculateDispatchQuote clamps distance to maxDeliveryDistanceKm', () => {
+test('calculateDispatchQuote supports unlimited distance without clamping', () => {
   const quote = calculateDispatchQuote(
     { kmPerLiter: 10, fuelType: 'Petrol' },
     500,
@@ -77,7 +88,10 @@ test('calculateDispatchQuote clamps distance to maxDeliveryDistanceKm', () => {
       maxDeliveryDistanceKm: 100,
     },
   );
-  assert.equal(quote.distanceKm, 100);
+  assert.equal(quote.distanceKm, 500);
+  assert.equal(quote.fuelCostUsd, 150); // (1000 / 10) * 1.5
+  assert.equal(quote.driverFeeUsd, 510); // 10 + 500
+  assert.equal(quote.totalDispatchUsd, 660);
 });
 
 test('convertUsdToCrypto formats stablecoins and major assets safely', () => {

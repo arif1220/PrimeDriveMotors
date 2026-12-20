@@ -35,6 +35,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore';
 import { useApp } from '../contexts/AppContext';
 import { db } from '../firebase/config';
@@ -92,6 +93,7 @@ export const AdminDashboard: React.FC = () => {
   const [newCarDrive, setNewCarDrive] = useState<DrivetrainType>('AWD');
   const [newCarHp, setNewCarHp] = useState(380);
   const [newCarKmpl, setNewCarKmpl] = useState(11);
+  const [carSearch, setCarSearch] = useState('');
 
   const loadAdminData = useCallback(async () => {
     if (!user || !isAdmin) return;
@@ -190,16 +192,16 @@ export const AdminDashboard: React.FC = () => {
   const handleSyncDefaultCars = async () => {
     setSyncingCars(true);
     try {
-      await Promise.all(
-        DEFAULT_CARS.map((car) =>
-          setDoc(doc(db, 'cars', car.id), {
-            ...car,
-            updatedAt: serverTimestamp(),
-          }),
-        ),
-      );
+      const batch = writeBatch(db);
+      for (const car of DEFAULT_CARS) {
+        batch.set(doc(db, 'cars', car.id), {
+          ...car,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
       await refreshCars();
-      pushToast(`Synced ${DEFAULT_CARS.length} default showroom cars to Firestore.`, 'success');
+      pushToast(`Synced ${DEFAULT_CARS.length} showroom cars to Firestore.`, 'success');
     } catch {
       pushToast('Failed to sync vehicles.', 'error');
     } finally {
@@ -459,7 +461,10 @@ export const AdminDashboard: React.FC = () => {
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
                       <span className="font-mono-num text-slate-700">
-                        Petrol {formatUsd(o.fuelCostUsd)} + Driver {formatUsd(o.driverFeeUsd)} ={' '}
+                        {o.carFuelType === 'Electric' && o.fuelCostUsd === 0
+                          ? `EV Driver-Only ${formatUsd(o.driverFeeUsd)}`
+                          : `Petrol ${formatUsd(o.fuelCostUsd)} + Driver ${formatUsd(o.driverFeeUsd)}`}
+                        {' = '}
                         <strong>{formatUsd(o.totalDispatchUsd)}</strong> (
                         {formatCryptoAmount(o.cryptoAmount, o.cryptoCurrency)} {o.cryptoCurrency})
                         {o.purchasePlan === 'installment' && o.installmentMonths
@@ -695,32 +700,51 @@ export const AdminDashboard: React.FC = () => {
               </form>
             </div>
 
-            <div className="bg-white rounded-2xl border border-slate-200 p-6">
-              <h3 className="font-display font-bold text-lg text-[#0A0F1A] mb-4">
-                Current Inventory ({cars.length})
-              </h3>
-              <div className="divide-y divide-slate-100 text-sm">
-                {cars.map((car) => (
-                  <div key={car.id} className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="font-semibold text-[#0A0F1A]">{car.title}</p>
-                      <p className="text-xs text-slate-500 font-mono-num">
-                        {car.category} &bull; {formatUsd(car.priceUsd)} &bull; {car.kmPerLiter} km/L
-                      </p>
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <h3 className="font-display font-bold text-lg text-[#0A0F1A]">
+                  Current Inventory ({cars.length})
+                </h3>
+                <input
+                  type="text"
+                  value={carSearch}
+                  onChange={(e) => setCarSearch(e.target.value)}
+                  placeholder="Filter by brand, model, or category..."
+                  className="sm:w-72 px-3 py-2 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-amber-500"
+                />
+              </div>
+              <div className="divide-y divide-slate-100 text-sm max-h-[540px] overflow-y-auto pr-1">
+                {cars
+                  .filter((car) => {
+                    const q = carSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      car.title.toLowerCase().includes(q) ||
+                      car.make.toLowerCase().includes(q) ||
+                      car.category.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((car) => (
+                    <div key={car.id} className="py-3 flex items-center justify-between gap-4">
+                      <div>
+                        <p className="font-semibold text-[#0A0F1A]">{car.title}</p>
+                        <p className="text-xs text-slate-500 font-mono-num">
+                          {car.make} &bull; {car.category} &bull; {formatUsd(car.priceUsd)} &bull; {car.kmPerLiter} km/L
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        <StockStatusText status={car.stockStatus} />
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteCar(car.id)}
+                          className="p-2 text-slate-400 hover:text-rose-600 cursor-pointer"
+                          aria-label={`Delete ${car.title}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                      <StockStatusText status={car.stockStatus} />
-                      <button
-                        type="button"
-                        onClick={() => void handleDeleteCar(car.id)}
-                        className="p-2 text-slate-400 hover:text-rose-600 cursor-pointer"
-                        aria-label={`Delete ${car.title}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             </div>
           </div>

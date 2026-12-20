@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   UserCheck,
   X,
+  Zap,
 } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useApp } from '../contexts/AppContext';
@@ -284,8 +285,9 @@ export const TestDriveOrderPage: React.FC = () => {
             Order Car for Doorstep Test Drive
           </h1>
           <p className="text-slate-300 mt-2 max-w-2xl text-sm sm:text-base">
-            Pay only the distance-based petrol (or EV charging equivalent) and driver fee now in
-            crypto. Inspect and drive the car at your location, then confirm or decline your purchase.
+            Pay only distance-based petrol and driver fee in crypto (or driver per-km rate only for
+            Electric EVs). Inspect and drive the car at your location, then confirm or decline your
+            purchase.
           </p>
         </div>
       </section>
@@ -314,20 +316,41 @@ export const TestDriveOrderPage: React.FC = () => {
               >
                 {availableCars.map((car) => (
                   <option key={car.id} value={car.id}>
-                    {car.title} — {formatUsd(car.priceUsd)} ({car.kmPerLiter}{' '}
-                    {car.fuelType === 'Electric' ? 'km/kWh eq.' : 'km/L'})
+                    {car.title} — {formatUsd(car.priceUsd)} (
+                    {car.fuelType === 'Electric'
+                      ? `EV • Driver $${showroomSettings.driverRatePerKmUsd.toFixed(2)}/km only`
+                      : `${car.kmPerLiter} km/L`}
+                    )
                   </option>
                 ))}
               </select>
             </div>
 
+            {selectedCar?.fuelType === 'Electric' ? (
+              <div className="rounded-xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex items-start gap-2.5 text-xs text-emerald-900">
+                <Zap className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-semibold">Electric Vehicle Advance Policy</p>
+                  <p className="text-emerald-800 mt-0.5">
+                    For Electric cars you pay ONLY the driver&apos;s per-KM rate (
+                    <span className="font-mono-num font-semibold">
+                      ${showroomSettings.driverRatePerKmUsd.toFixed(2)}/km
+                    </span>
+                    ) in advance — zero fuel/charging charge and zero fixed base fee.
+                  </p>
+                </div>
+              </div>
+            ) : null}
+
             <div>
               <div className="flex items-center justify-between mb-2">
                 <label htmlFor="order-distance" className="text-xs font-semibold text-slate-600">
-                  Distance from Showroom (One-Way km)
+                  Distance from Showroom (One-Way &bull; Unlimited km)
                 </label>
                 <span className="font-mono-num text-sm font-bold text-amber-700">
-                  {distanceKm} km ({showroomSettings.roundTripFuel ? `${distanceKm * 2} km fuel round-trip` : 'one-way fuel'})
+                  {selectedCar?.fuelType === 'Electric'
+                    ? `${distanceKm.toLocaleString()} km × $${showroomSettings.driverRatePerKmUsd.toFixed(2)}/km`
+                    : `${distanceKm.toLocaleString()} km (${showroomSettings.roundTripFuel ? `${(distanceKm * 2).toLocaleString()} km fuel round-trip` : 'one-way fuel'})`}
                 </span>
               </div>
 
@@ -352,7 +375,8 @@ export const TestDriveOrderPage: React.FC = () => {
                 <input
                   type="range"
                   min={1}
-                  max={showroomSettings.maxDeliveryDistanceKm}
+                  max={Math.max(500, distanceKm)}
+                  step={1}
                   value={distanceKm}
                   onChange={(e) => setDistanceKm(Number(e.target.value))}
                   className="flex-1 accent-amber-500"
@@ -361,16 +385,16 @@ export const TestDriveOrderPage: React.FC = () => {
                   id="order-distance"
                   type="number"
                   min={1}
-                  max={showroomSettings.maxDeliveryDistanceKm}
+                  step="any"
                   value={distanceKm}
-                  onChange={(e) =>
-                    setDistanceKm(
-                      Math.max(1, Math.min(showroomSettings.maxDeliveryDistanceKm, Number(e.target.value) || 1)),
-                    )
-                  }
-                  className="w-24 px-3 py-2 rounded-lg border border-slate-300 font-mono-num text-sm text-right"
+                  aria-label="Delivery distance in kilometers (unlimited)"
+                  onChange={(e) => setDistanceKm(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-28 px-3 py-2 rounded-lg border border-slate-300 font-mono-num text-sm text-right"
                 />
               </div>
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Type any distance in the box above (no maximum KM limit) — price calculates automatically.
+              </p>
             </div>
           </div>
 
@@ -761,53 +785,93 @@ export const TestDriveOrderPage: React.FC = () => {
 
             {quote ? (
               <div className="space-y-3 text-sm">
-                <div className="flex items-start justify-between gap-2 text-slate-300">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 font-medium text-white">
-                      <Fuel className="w-4 h-4 text-amber-400" />
-                      {selectedCar?.fuelType === 'Electric' ? 'EV Energy Cost' : 'Petrol Cost'}
-                    </p>
-                    <p className="text-xs text-slate-400 font-mono-num mt-0.5">
-                      {quote.billedFuelDistanceKm} km &divide; {selectedCar?.kmPerLiter}{' '}
-                      {selectedCar?.fuelType === 'Electric' ? 'km/kWh' : 'km/L'} ={' '}
-                      {quote.estimatedFuelUnits} {quote.fuelUnitLabel} &times; $
-                      {quote.fuelRatePerUnitUsd.toFixed(2)}
-                    </p>
-                  </div>
-                  <span className="font-mono-num font-semibold text-white">
-                    {formatUsd(quote.fuelCostUsd)}
-                  </span>
-                </div>
+                {quote.evDriverOnly ? (
+                  <>
+                    <div className="flex items-start justify-between gap-2 text-slate-300">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 font-medium text-white">
+                          <Zap className="w-4 h-4 text-emerald-400" />
+                          Fuel / Charging Fee
+                        </p>
+                        <p className="text-xs text-emerald-300/90 mt-0.5">Waived for Electric EV</p>
+                      </div>
+                      <span className="font-mono-num font-semibold text-emerald-300">$0</span>
+                    </div>
+                    <div className="flex items-start justify-between gap-2 text-slate-300">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 font-medium text-white">
+                          <UserCheck className="w-4 h-4 text-emerald-400" />
+                          Driver Per-KM Advance
+                        </p>
+                        <p className="text-xs text-slate-400 font-mono-num mt-0.5">
+                          {quote.distanceKm} km &times; ${showroomSettings.driverRatePerKmUsd.toFixed(2)}/km (no base fee)
+                        </p>
+                      </div>
+                      <span className="font-mono-num font-semibold text-white">
+                        {formatUsd(quote.driverFeeUsd)}
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-start justify-between gap-2 text-slate-300">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 font-medium text-white">
+                          <Fuel className="w-4 h-4 text-amber-400" />
+                          Petrol Cost
+                        </p>
+                        <p className="text-xs text-slate-400 font-mono-num mt-0.5">
+                          {quote.billedFuelDistanceKm} km &divide; {selectedCar?.kmPerLiter} km/L ={' '}
+                          {quote.estimatedFuelUnits} {quote.fuelUnitLabel} &times; $
+                          {quote.fuelRatePerUnitUsd.toFixed(2)}
+                        </p>
+                      </div>
+                      <span className="font-mono-num font-semibold text-white">
+                        {formatUsd(quote.fuelCostUsd)}
+                      </span>
+                    </div>
 
-                <div className="flex items-start justify-between gap-2 text-slate-300">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 font-medium text-white">
-                      <UserCheck className="w-4 h-4 text-amber-400" />
-                      Driver Fee
-                    </p>
-                    <p className="text-xs text-slate-400 font-mono-num mt-0.5">
-                      {formatUsd(quote.baseDriverFeeUsd)} base + ({quote.distanceKm} km &times; $
-                      {showroomSettings.driverRatePerKmUsd.toFixed(2)})
-                    </p>
-                  </div>
-                  <span className="font-mono-num font-semibold text-white">
-                    {formatUsd(quote.driverFeeUsd)}
-                  </span>
-                </div>
+                    <div className="flex items-start justify-between gap-2 text-slate-300">
+                      <div>
+                        <p className="inline-flex items-center gap-1.5 font-medium text-white">
+                          <UserCheck className="w-4 h-4 text-amber-400" />
+                          Driver Fee
+                        </p>
+                        <p className="text-xs text-slate-400 font-mono-num mt-0.5">
+                          {formatUsd(quote.baseDriverFeeUsd)} base + ({quote.distanceKm} km &times; $
+                          {showroomSettings.driverRatePerKmUsd.toFixed(2)})
+                        </p>
+                      </div>
+                      <span className="font-mono-num font-semibold text-white">
+                        {formatUsd(quote.driverFeeUsd)}
+                      </span>
+                    </div>
+                  </>
+                )}
 
                 <div className="pt-4 border-t border-white/15 flex items-baseline justify-between">
                   <div>
-                    <p className="text-xs uppercase tracking-wider text-amber-300 font-semibold">
+                    <p
+                      className={`text-xs uppercase tracking-wider font-semibold ${
+                        quote.evDriverOnly ? 'text-emerald-300' : 'text-amber-300'
+                      }`}
+                    >
                       Total Due Now (Crypto)
                     </p>
-                    <p className="text-[11px] text-slate-400">Petrol + Driver only</p>
+                    <p className="text-[11px] text-slate-400">
+                      {quote.evDriverOnly ? 'EV driver per-km advance only' : 'Petrol + Driver only'}
+                    </p>
                   </div>
                   <div className="text-right">
                     <p className="font-mono-num font-extrabold text-3xl text-white">
                       {formatUsd(quote.totalDispatchUsd)}
                     </p>
                     {activeWallet ? (
-                      <p className="font-mono-num text-xs text-amber-400 mt-0.5">
+                      <p
+                        className={`font-mono-num text-xs mt-0.5 ${
+                          quote.evDriverOnly ? 'text-emerald-300' : 'text-amber-400'
+                        }`}
+                      >
                         {formatCryptoAmount(cryptoAmount, activeWallet.code)} {activeWallet.symbol} (
                         {activeWallet.network})
                       </p>

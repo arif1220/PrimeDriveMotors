@@ -6,21 +6,30 @@ import {
   ChevronDown,
   Coins,
   Fuel,
+  Gift,
   KeyRound,
   MapPin,
   MessageSquare,
   ShieldCheck,
   Star,
   UserCheck,
+  Zap,
 } from 'lucide-react';
 import { useApp } from '../contexts/AppContext';
 import { DEFAULT_REVIEWS, SHOWROOM_FAQS } from '../data/catalog';
-import { calculateDispatchQuote, convertUsdToCrypto, formatCryptoAmount, formatUsd } from '../utils/businessRules';
+import {
+  calculateDispatchQuote,
+  calculateEvDriverOnlyQuote,
+  convertUsdToCrypto,
+  formatCryptoAmount,
+  formatUsd,
+} from '../utils/businessRules';
 import type { CarVehicle } from '../types/models';
 import { CarCard } from '../components/CarCard';
 import { CarDetailModal } from '../components/CarDetailModal';
 
 const HERO_IMAGE = '/src/assets/images/showroom_hero_car_1797749004225.jpg';
+const CHRISTMAS_BANNER_IMAGE = '/src/assets/images/christmas_showroom_banner_1797757858241.jpg';
 
 const STEPS = [
   {
@@ -32,7 +41,7 @@ const STEPS = [
   {
     num: '02',
     title: 'Pay Petrol + Driver Fee in Crypto',
-    desc: 'Enter your distance in km. Pay ONLY round-trip petrol (or EV kWh eq.) and driver fee using USDT, BTC, or ETH.',
+    desc: 'Enter your distance in km. Petrol/Hybrid/Diesel pay fuel + driver; Electric EVs pay ONLY the driver per-km rate in USDT, BTC, or ETH.',
     icon: Coins,
   },
   {
@@ -54,19 +63,40 @@ export const HomePage: React.FC = () => {
   const [detailCar, setDetailCar] = useState<CarVehicle | null>(null);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
-  // Interactive quick distance calculator state
-  const [calcCarId, setCalcCarId] = useState<string>(cars[0]?.id || '');
+  // Fuel / Hybrid / Diesel calculator state
+  const fuelCars = useMemo(() => cars.filter((c) => c.fuelType !== 'Electric'), [cars]);
+  const electricCars = useMemo(() => cars.filter((c) => c.fuelType === 'Electric'), [cars]);
+
+  const [calcCarId, setCalcCarId] = useState<string>(
+    cars.find((c) => c.fuelType !== 'Electric')?.id || cars[0]?.id || '',
+  );
   const [calcDistance, setCalcDistance] = useState<number>(15);
 
+  // Separate Electric EV (Driver Per-KM Only) calculator state
+  const [evCarId, setEvCarId] = useState<string>(
+    cars.find((c) => c.fuelType === 'Electric')?.id || '',
+  );
+  const [evDistance, setEvDistance] = useState<number>(15);
+
   const selectedCalcCar = useMemo(
-    () => cars.find((c) => c.id === calcCarId) || cars[0],
-    [cars, calcCarId],
+    () => fuelCars.find((c) => c.id === calcCarId) || fuelCars[0] || cars[0],
+    [fuelCars, cars, calcCarId],
+  );
+
+  const selectedEvCar = useMemo(
+    () => electricCars.find((c) => c.id === evCarId) || electricCars[0] || null,
+    [electricCars, evCarId],
   );
 
   const calcQuote = useMemo(() => {
     if (!selectedCalcCar) return null;
     return calculateDispatchQuote(selectedCalcCar, calcDistance, showroomSettings);
   }, [selectedCalcCar, calcDistance, showroomSettings]);
+
+  const evQuote = useMemo(
+    () => calculateEvDriverOnlyQuote(evDistance, showroomSettings.driverRatePerKmUsd),
+    [evDistance, showroomSettings.driverRatePerKmUsd],
+  );
 
   const usdtWallet = showroomSettings.wallets.find((w) => w.code === 'USDT_TRC20') || showroomSettings.wallets[0];
 
@@ -81,6 +111,19 @@ export const HomePage: React.FC = () => {
       map.set(c.category, (map.get(c.category) || 0) + 1);
     }
     return Array.from(map.entries()).sort((a, b) => b[1] - a[1]);
+  }, [cars]);
+
+  const budgetCars = useMemo(
+    () => [...cars].sort((a, b) => a.priceUsd - b.priceUsd).slice(0, 6),
+    [cars],
+  );
+
+  const brandCounts = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const c of cars) {
+      map.set(c.make, (map.get(c.make) || 0) + 1);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
   }, [cars]);
 
   const handleOrder = (car: CarVehicle) => {
@@ -140,9 +183,9 @@ export const HomePage: React.FC = () => {
               </div>
               <div>
                 <p className="font-mono-num font-bold text-lg sm:text-2xl text-amber-400 whitespace-nowrap">
-                  6 Coins
+                  3 Coins
                 </p>
-                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">Crypto-Only</p>
+                <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5">USDT · BTC · ETH</p>
               </div>
               <div>
                 <p className="font-mono-num font-bold text-lg sm:text-2xl text-white whitespace-nowrap">
@@ -156,13 +199,13 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* Interactive Distance-Based Petrol + Driver Calculator Strip */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 relative z-10 space-y-5">
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xl p-6 lg:p-8">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-4 flex-1">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-                  Live Dispatch Fee Estimator
+                  Petrol, Hybrid &amp; Diesel Estimator
                 </p>
                 <h2 className="font-display font-bold text-xl sm:text-2xl text-[#0A0F1A] mt-0.5">
                   Estimate Petrol &amp; Driver Cost Before Ordering
@@ -172,7 +215,7 @@ export const HomePage: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="home-calc-car" className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Select Vehicle
+                    Select Fuel / Hybrid / Diesel Car
                   </label>
                   <select
                     id="home-calc-car"
@@ -180,9 +223,9 @@ export const HomePage: React.FC = () => {
                     onChange={(e) => setCalcCarId(e.target.value)}
                     className="w-full px-3.5 py-2.5 rounded-lg border border-slate-300 text-sm bg-white text-[#0A0F1A] focus:outline-none focus:border-amber-500"
                   >
-                    {cars.map((car) => (
+                    {fuelCars.map((car) => (
                       <option key={car.id} value={car.id}>
-                        {car.title} ({car.kmPerLiter} {car.fuelType === 'Electric' ? 'km/u' : 'km/L'})
+                        {car.title} ({car.kmPerLiter} km/L)
                       </option>
                     ))}
                   </select>
@@ -190,24 +233,40 @@ export const HomePage: React.FC = () => {
 
                 <div>
                   <div className="flex items-center justify-between text-xs font-semibold text-slate-600 mb-1.5">
-                    <label htmlFor="home-calc-distance">Your Distance (One-Way)</label>
-                    <span className="font-mono-num text-amber-700">{calcDistance} km</span>
+                    <label htmlFor="home-calc-distance">Your Distance (One-Way &bull; Unlimited km)</label>
+                    <span className="font-mono-num text-amber-700 font-bold">
+                      {calcDistance.toLocaleString()} km
+                    </span>
                   </div>
-                  <input
-                    id="home-calc-distance"
-                    type="range"
-                    min={5}
-                    max={Math.min(100, showroomSettings.maxDeliveryDistanceKm)}
-                    step={5}
-                    value={calcDistance}
-                    onChange={(e) => setCalcDistance(Number(e.target.value))}
-                    className="w-full accent-amber-500 cursor-pointer"
-                  />
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="home-calc-distance"
+                      type="range"
+                      min={1}
+                      max={Math.max(500, calcDistance)}
+                      step={1}
+                      value={calcDistance}
+                      onChange={(e) => setCalcDistance(Number(e.target.value))}
+                      className="flex-1 accent-amber-500 cursor-pointer"
+                    />
+                    <input
+                      id="home-calc-distance-input"
+                      type="number"
+                      min={1}
+                      step="any"
+                      value={calcDistance}
+                      aria-label="Fuel vehicle distance in kilometers (unlimited)"
+                      onChange={(e) =>
+                        setCalcDistance(Math.max(1, Number(e.target.value) || 1))
+                      }
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-[#0A0F1A] font-mono-num text-sm text-right"
+                    />
+                  </div>
                   <div className="flex justify-between text-[11px] font-mono-num text-slate-400 mt-1">
-                    <span>5 km</span>
-                    <span>25 km</span>
-                    <span>50 km</span>
+                    <span>1 km</span>
                     <span>100 km</span>
+                    <span>500 km</span>
+                    <span>Unlimited</span>
                   </div>
                 </div>
               </div>
@@ -225,7 +284,7 @@ export const HomePage: React.FC = () => {
                 <div className="flex justify-between text-sm text-slate-300">
                   <span className="inline-flex items-center gap-1.5">
                     <UserCheck className="w-4 h-4 text-amber-400" />
-                    Driver Fee ({calcDistance} km)
+                    Driver Fee ({calcQuote.distanceKm.toLocaleString()} km)
                   </span>
                   <span className="font-mono-num">{formatUsd(calcQuote.driverFeeUsd)}</span>
                 </div>
@@ -253,6 +312,215 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
             ) : null}
+          </div>
+        </div>
+
+        {/* Dedicated Separate Electric EV Calculator (Driver Per-KM Rate Only) */}
+        <div
+          id="ev-calculator"
+          className="bg-[#071312] text-white rounded-2xl border border-emerald-500/30 shadow-xl p-6 lg:p-8"
+        >
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+            <div className="space-y-4 flex-1">
+              <div>
+                <p className="inline-flex items-start sm:items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-emerald-400">
+                  <Zap className="w-3.5 h-3.5 shrink-0 mt-0.5 sm:mt-0" />
+                  <span>Electric EV Advance Calculator &bull; Driver Per-KM Only</span>
+                </p>
+                <h2 className="font-display font-bold text-xl sm:text-2xl text-white mt-0.5">
+                  Electric Cars: Pay Only Driver Per-KM Rate in Advance
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-300 mt-1">
+                  Zero petrol or charging fee and zero fixed base fee — advance is strictly your distance &times;{' '}
+                  <span className="font-mono-num font-semibold text-emerald-300">
+                    ${showroomSettings.driverRatePerKmUsd.toFixed(2)}/km
+                  </span>
+                  .
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="home-ev-car" className="block text-xs font-semibold text-slate-300 mb-1.5">
+                    Select Electric EV ({electricCars.length} in stock)
+                  </label>
+                  <select
+                    id="home-ev-car"
+                    value={selectedEvCar?.id || ''}
+                    onChange={(e) => setEvCarId(e.target.value)}
+                    className="w-full px-3.5 pr-9 py-2.5 rounded-lg border border-emerald-500/35 text-sm bg-[#0D1F1D] text-white focus:outline-none focus:border-emerald-400 truncate"
+                  >
+                    {electricCars.map((car) => (
+                      <option key={car.id} value={car.id}>
+                        {car.title}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between text-xs font-semibold text-slate-300 mb-1.5">
+                    <label htmlFor="home-ev-distance">Your Distance (One-Way &bull; Unlimited km)</label>
+                    <span className="font-mono-num text-emerald-300 font-bold">
+                      {evDistance.toLocaleString()} km
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <input
+                      id="home-ev-distance"
+                      type="range"
+                      min={1}
+                      max={Math.max(500, evDistance)}
+                      step={1}
+                      value={evDistance}
+                      onChange={(e) => setEvDistance(Number(e.target.value))}
+                      className="flex-1 accent-emerald-400 cursor-pointer"
+                    />
+                    <input
+                      id="home-ev-distance-input"
+                      type="number"
+                      min={1}
+                      step="any"
+                      value={evDistance}
+                      aria-label="EV distance in kilometers (unlimited)"
+                      onChange={(e) =>
+                        setEvDistance(Math.max(1, Number(e.target.value) || 1))
+                      }
+                      className="w-24 px-2.5 py-1.5 rounded-lg border border-emerald-500/35 bg-[#0D1F1D] text-white font-mono-num text-sm text-right"
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] font-mono-num text-slate-400 mt-1">
+                    <span>1 km</span>
+                    <span>100 km</span>
+                    <span>500 km</span>
+                    <span>Unlimited</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:w-[390px] rounded-xl bg-white/[0.06] border border-emerald-400/25 p-5 space-y-2.5 shrink-0">
+              <div className="flex justify-between text-sm text-slate-300">
+                <span className="inline-flex items-center gap-1.5">
+                  <Zap className="w-4 h-4 text-emerald-400" />
+                  Fuel / Charging Fee
+                </span>
+                <span className="font-mono-num text-emerald-300 font-semibold">$0 (Waived)</span>
+              </div>
+              <div className="flex justify-between text-sm text-slate-300">
+                <span>Fixed Base Driver Fee</span>
+                <span className="font-mono-num text-emerald-300 font-semibold">$0 (Waived)</span>
+              </div>
+              <div className="flex justify-between text-sm text-white">
+                <span className="inline-flex items-center gap-1.5">
+                  <UserCheck className="w-4 h-4 text-emerald-400" />
+                  Driver ({evQuote.distanceKm.toLocaleString()} km &times; ${showroomSettings.driverRatePerKmUsd.toFixed(2)})
+                </span>
+                <span className="font-mono-num font-semibold">{formatUsd(evQuote.driverFeeUsd)}</span>
+              </div>
+              <div className="pt-2.5 border-t border-white/15 flex items-baseline justify-between">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider text-emerald-300 font-semibold">
+                    EV Advance Total
+                  </p>
+                  <p className="font-mono-num font-bold text-2xl text-white">
+                    {formatUsd(evQuote.totalDispatchUsd)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p className="font-mono-num text-sm text-emerald-300">
+                    &asymp; {formatCryptoAmount(convertUsdToCrypto(evQuote.totalDispatchUsd, usdtWallet), usdtWallet.code)} {usdtWallet.symbol}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => selectedEvCar && handleOrder(selectedEvCar)}
+                    className="text-xs font-semibold text-white underline underline-offset-4 hover:text-emerald-300 mt-1 cursor-pointer"
+                  >
+                    Book EV Test Drive &rarr;
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Christmas Offer Showcase Banner */}
+      <section
+        aria-label="Christmas Showroom Offer"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 sm:pt-16"
+      >
+        <div className="relative rounded-3xl overflow-hidden bg-[#070B14] border border-amber-400/25 shadow-2xl min-h-[420px] sm:min-h-[480px] lg:min-h-[520px] flex items-center">
+          <div
+            aria-hidden="true"
+            className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-700 via-amber-400 to-emerald-600 z-20"
+          />
+          <img
+            src={CHRISTMAS_BANNER_IMAGE}
+            alt="Crimson luxury sports coupe inside a modern showroom decorated with warm golden Christmas trees and snowfall outside"
+            className="absolute inset-0 w-full h-full object-cover object-right"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#070B14]/95 via-[#070B14]/75 to-[#070B14]/20" />
+          <div className="absolute inset-0 bg-[#070B14]/55 sm:hidden" />
+
+          <div className="relative z-10 w-full px-6 py-12 sm:px-12 lg:px-16">
+            <div className="max-w-xl space-y-5">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.22em] text-amber-400">
+                <Gift className="w-4 h-4 text-red-400 shrink-0" />
+                <span>Christmas Offer · Limited Holiday Event</span>
+              </div>
+
+              <h2 className="font-display font-extrabold text-3xl sm:text-5xl lg:text-[54px] text-white tracking-tight leading-[1.05]">
+                Season of Drive.{' '}
+                <span className="text-amber-400">Special Christmas</span>{' '}
+                Showroom Event.
+              </h2>
+
+              <p className="text-sm sm:text-base lg:text-lg text-slate-200 leading-relaxed max-w-lg">
+                Celebrate the holidays from your own driveway. Pay only petrol and driver dispatch
+                in crypto, enjoy flexible 12–48 month installment options at 0% APR, and receive
+                a full doorstep inspection before you confirm.
+              </p>
+
+              <div className="grid grid-cols-3 gap-3 sm:gap-6 pt-3 pb-3 border-y border-white/15 max-w-lg">
+                <div className="min-w-0">
+                  <p className="font-mono-num font-bold text-base sm:text-2xl text-amber-400 whitespace-nowrap">
+                    0% APR
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">12–48 Mo Plans</p>
+                </div>
+                <div className="min-w-0 border-l border-white/15 pl-3 sm:pl-6">
+                  <p className="font-mono-num font-bold text-base sm:text-2xl text-white whitespace-nowrap">
+                    Free
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">Doorstep Check</p>
+                </div>
+                <div className="min-w-0 border-l border-white/15 pl-3 sm:pl-6">
+                  <p className="font-mono-num font-bold text-base sm:text-2xl text-red-400 whitespace-nowrap">
+                    Dec 31
+                  </p>
+                  <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">Ends This Season</p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/order')}
+                  className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-[#0A0F1A] font-bold text-sm sm:text-base px-6 py-3.5 rounded-lg transition-colors cursor-pointer"
+                >
+                  Claim Christmas Test Drive
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/inventory')}
+                  className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-lg backdrop-blur-sm transition-colors cursor-pointer"
+                >
+                  View Holiday Fleet
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -293,8 +561,44 @@ export const HomePage: React.FC = () => {
           })}
         </div>
 
+        {/* Affordable Budget Picks Strip */}
+        <div className="mt-16 pt-12 border-t border-slate-200">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-700">
+                Best Value Entry Lineup
+              </p>
+              <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#0A0F1A] mt-1 tracking-tight">
+                Affordable Cars From Every Brand
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate('/inventory?price=under_20k')}
+              className="inline-flex items-center gap-1.5 font-semibold text-sm text-[#0A0F1A] hover:text-amber-700 cursor-pointer shrink-0"
+            >
+              View All Under $20K
+              <ArrowRight className="w-4 h-4" />
+            </button>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {budgetCars.map((car) => {
+              const est = calculateDispatchQuote(car, 15, showroomSettings).totalDispatchUsd;
+              return (
+                <CarCard
+                  key={car.id}
+                  car={car}
+                  onViewDetails={setDetailCar}
+                  onOrderTestDrive={handleOrder}
+                  estimatedDispatchUsd={est}
+                />
+              );
+            })}
+          </div>
+        </div>
+
         {/* All Categories Quick Filter Bar */}
-        <div className="mt-12 pt-10 border-t border-slate-200">
+        <div className="mt-14 pt-10 border-t border-slate-200">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-display font-bold text-lg text-[#0A0F1A]">
               Explore by Vehicle Category
@@ -313,6 +617,28 @@ export const HomePage: React.FC = () => {
                 <p className="font-mono-num text-xs text-slate-500 mt-0.5">
                   {count} {count === 1 ? 'vehicle' : 'vehicles'}
                 </p>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* All Brands Quick Filter Grid */}
+        <div className="mt-12 pt-10 border-t border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 className="font-display font-bold text-lg text-[#0A0F1A]">
+              Shop by Global Car Brand
+            </h3>
+            <span className="text-xs text-slate-500">{brandCounts.length} brands in stock</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {brandCounts.map(([make, count]) => (
+              <button
+                key={make}
+                type="button"
+                onClick={() => navigate(`/inventory?make=${encodeURIComponent(make)}`)}
+                className="px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-amber-500 hover:text-amber-700 text-xs font-semibold text-[#0A0F1A] transition-colors cursor-pointer"
+              >
+                {make} <span className="font-mono-num text-slate-400">({count})</span>
               </button>
             ))}
           </div>

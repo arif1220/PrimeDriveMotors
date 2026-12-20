@@ -190,7 +190,7 @@ export const CustomerDashboard: React.FC = () => {
         label: newAddrLabel.trim() || 'Home',
         street: newAddrStreet.trim(),
         city: newAddrCity.trim(),
-        distanceKm: Math.max(1, Math.min(showroomSettings.maxDeliveryDistanceKm, newAddrDist)),
+        distanceKm: Math.max(1, Number(newAddrDist) || 1),
       },
     ].slice(0, 20);
     try {
@@ -339,11 +339,19 @@ export const CustomerDashboard: React.FC = () => {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <p className="text-xs text-slate-500">Petrol / Energy Fee</p>
-                        <p className="font-mono-num font-semibold">{formatUsd(order.fuelCostUsd)}</p>
+                        <p className="text-xs text-slate-500">
+                          {order.carFuelType === 'Electric' ? 'Fuel / Charging Fee' : 'Petrol Fee'}
+                        </p>
+                        <p className="font-mono-num font-semibold">
+                          {order.carFuelType === 'Electric' && order.fuelCostUsd === 0
+                            ? '$0 (Waived)'
+                            : formatUsd(order.fuelCostUsd)}
+                        </p>
                       </div>
                       <div>
-                        <p className="text-xs text-slate-500">Driver Fee</p>
+                        <p className="text-xs text-slate-500">
+                          {order.carFuelType === 'Electric' ? 'Driver Per-KM Only' : 'Driver Fee'}
+                        </p>
                         <p className="font-mono-num font-semibold">{formatUsd(order.driverFeeUsd)}</p>
                       </div>
                       <div>
@@ -564,7 +572,7 @@ export const CustomerDashboard: React.FC = () => {
                 <input
                   type="number"
                   min={1}
-                  max={showroomSettings.maxDeliveryDistanceKm}
+                  step="any"
                   value={newAddrDist}
                   onChange={(e) => setNewAddrDist(Number(e.target.value) || 1)}
                   className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-mono-num"

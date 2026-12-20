@@ -71,7 +71,39 @@ export function calculateDriverFeeUsd(
 }
 
 /**
+ * Electric EV advance dispatch quote: charges ONLY the driver's per-km rate
+ * (no petrol/charging fee and no fixed base driver fee).
+ */
+export function calculateEvDriverOnlyQuote(
+  distanceKm: number,
+  driverRatePerKmUsd: number,
+  _maxDeliveryDistanceKm?: number,
+): DispatchQuoteBreakdown {
+  const safeDistance = Math.max(1, Number.isFinite(distanceKm) ? distanceKm : 1);
+  const safeRate = Math.max(0, Number.isFinite(driverRatePerKmUsd) ? driverRatePerKmUsd : 0);
+  const variableDriverFeeUsd = round2(safeDistance * safeRate);
+
+  return {
+    distanceKm: round2(safeDistance),
+    billedFuelDistanceKm: 0,
+    roundTripFuel: false,
+    estimatedFuelUnits: 0,
+    fuelUnitLabel: 'kWh eq.',
+    fuelRatePerUnitUsd: 0,
+    fuelCostUsd: 0,
+    baseDriverFeeUsd: 0,
+    variableDriverFeeUsd,
+    driverFeeUsd: variableDriverFeeUsd,
+    totalDispatchUsd: variableDriverFeeUsd,
+    evDriverOnly: true,
+  };
+}
+
+/**
  * Full doorstep test-drive quote breakdown paid upfront in crypto.
+ * - Petrol/Hybrid/Diesel: round-trip fuel + base driver fee + per-km driver rate.
+ * - Electric EV: ONLY the driver's per-km rate in advance ($0 fuel, $0 base fee).
+ * Supports unlimited delivery distances (>= 1 km).
  * Note: Full vehicle price is NOT charged upfront; customer confirms purchase only after test drive.
  */
 export function calculateDispatchQuote(
@@ -87,14 +119,12 @@ export function calculateDispatchQuote(
     | 'maxDeliveryDistanceKm'
   >,
 ): DispatchQuoteBreakdown {
-  const clampedDistance = Math.min(
-    Math.max(1, Number.isFinite(distanceKm) ? distanceKm : 1),
-    Math.max(1, settings.maxDeliveryDistanceKm),
-  );
-  const isEv = car.fuelType === 'Electric';
-  const fuelRatePerUnitUsd = isEv
-    ? settings.electricRatePerUnitUsd
-    : settings.petrolPricePerLiterUsd;
+  if (car.fuelType === 'Electric') {
+    return calculateEvDriverOnlyQuote(distanceKm, settings.driverRatePerKmUsd);
+  }
+
+  const clampedDistance = Math.max(1, Number.isFinite(distanceKm) ? distanceKm : 1);
+  const fuelRatePerUnitUsd = settings.petrolPricePerLiterUsd;
   const fuelCalc = calculateFuelCostUsd(
     clampedDistance,
     car.kmPerLiter,
@@ -113,13 +143,14 @@ export function calculateDispatchQuote(
     billedFuelDistanceKm: fuelCalc.billedDistanceKm,
     roundTripFuel: settings.roundTripFuel,
     estimatedFuelUnits: fuelCalc.fuelUnits,
-    fuelUnitLabel: isEv ? 'kWh eq.' : 'L petrol',
+    fuelUnitLabel: 'L petrol',
     fuelRatePerUnitUsd: round2(fuelRatePerUnitUsd),
     fuelCostUsd: fuelCalc.fuelCostUsd,
     baseDriverFeeUsd: driverCalc.baseDriverFeeUsd,
     variableDriverFeeUsd: driverCalc.variableDriverFeeUsd,
     driverFeeUsd: driverCalc.driverFeeUsd,
     totalDispatchUsd,
+    evDriverOnly: false,
   };
 }
 

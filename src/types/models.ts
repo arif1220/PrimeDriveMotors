@@ -147,6 +147,7 @@ export interface DispatchQuoteBreakdown {
   variableDriverFeeUsd: number;
   driverFeeUsd: number;
   totalDispatchUsd: number;
+  evDriverOnly?: boolean;
 }
 
 export interface TestDriveOrder {

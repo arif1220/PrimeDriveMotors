@@ -6,6 +6,7 @@ import type {
   ReviewItem,
   ShowroomSettings,
 } from '../types/models.ts';
+import { GLOBAL_BUDGET_AND_BRAND_CARS } from './globalCars.ts';
 
 export const CAR_CATEGORIES: ('All' | CarCategory)[] = [
   'All',
@@ -215,7 +216,7 @@ export const DEFAULT_CARS: CarVehicle[] = [
     imageUrl: '/src/assets/images/car_electric_sedan_1797749004742.jpg',
     tagline: 'Silent instant torque with 560+ km real-world range.',
     description:
-      'All-electric luxury flagship with ultra-low energy cost per km. Doorstep dispatch bills charging equivalent (kWh eq.) plus driver fee — zero petrol markups.',
+      'All-electric luxury flagship. Doorstep dispatch bills ONLY the driver per-km rate in advance — $0 fuel/charging fee and $0 fixed base fee.',
     features: [
       '560+ km WLTP estimated range',
       '250 kW DC fast-charging architecture',
@@ -575,12 +576,13 @@ export const DEFAULT_CARS: CarVehicle[] = [
     imageUrl: '/src/assets/images/car_zenith_coupe_1797750476584.jpg',
     accentTone: 'from-[#3F2E1A] to-[#0A0F1A]',
   },
+  ...GLOBAL_BUDGET_AND_BRAND_CARS,
 ];
 
 export const SHOWROOM_FAQS = [
   {
     q: 'Do I have to pay the full car price online before seeing it?',
-    a: 'No. You pay only the distance-based petrol (or EV charging equivalent) cost plus the driver supervision fee upfront via cryptocurrency. You inspect and test drive the car at your location first, and confirm or decline the purchase afterward.',
+    a: 'No. For Petrol, Hybrid, and Diesel cars you pay only distance-based petrol plus the driver supervision fee upfront in crypto. For Electric (EV) cars, you pay ONLY the driver’s per-km rate in advance ($0 fuel/charging fee and $0 base fee). Inspect and test drive first, then confirm or decline.',
   },
   {
     q: 'Which payment methods do you accept?',
@@ -588,7 +590,7 @@ export const SHOWROOM_FAQS = [
   },
   {
     q: 'How is the doorstep petrol and driver fee calculated?',
-    a: 'Fuel cost uses the vehicle’s real economy (km/L for petrol/diesel/hybrid or km/kWh eq. for EVs) multiplied by your round-trip distance and the Admin-configured fuel price. Driver fee is a fixed base supervision fee plus a per-kilometer rate.',
+    a: 'For Petrol, Hybrid, and Diesel cars, fuel cost uses km/L multiplied by round-trip distance and the Admin-configured petrol rate, plus the base and per-km driver fee. For Electric EVs, use our separate EV Advance Calculator — you pay strictly distance (km) × the driver per-km rate.',
   },
   {
     q: 'What happens after I submit my crypto transaction hash (txHash)?',
@@ -617,7 +619,7 @@ export const DEFAULT_LEGAL_PAGES: LegalPageContent[] = [
   {
     slug: 'test-drive-policy',
     title: 'Doorstep Test-Drive & Dispatch Policy',
-    body: 'Upfront doorstep dispatch fees cover round-trip petrol (or EV charging equivalent) and driver supervision based on your delivery distance. This fee is non-refundable once the vehicle departs the showroom hub. Inspect the vehicle carefully during your scheduled slot; clicking "Confirm Order" indicates your intent to proceed with final purchase settlement via Admin.',
+    body: 'Upfront doorstep dispatch fees for Petrol, Hybrid, and Diesel cars cover round-trip fuel and driver supervision based on your delivery distance. For Electric (EV) cars, only the driver per-km rate is charged in advance ($0 fuel/charging fee and $0 base fee). This fee is non-refundable once the vehicle departs the showroom hub. Inspect the vehicle carefully during your scheduled slot; clicking "Confirm Order" indicates your intent to proceed with final purchase settlement via Admin.',
   },
   {
     slug: 'terms-of-service',
@@ -659,7 +661,7 @@ export const DEFAULT_REVIEWS: ReviewItem[] = [
     carTitle: '2025 Lumen S Electric Luxury Sedan',
     rating: 5,
     comment:
-      'Great experience with an EV test drive — instead of fake petrol charges, it billed only the low kWh energy equivalent plus driver fee. Chatted directly with Admin inside the live support inbox to adjust my delivery slot.',
+      'Great experience with an EV test drive — zero petrol or charging charges and no base fee, just the driver per-km rate in advance. Chatted directly with Admin inside the live support inbox to adjust my delivery slot.',
     approved: true,
   },
   {

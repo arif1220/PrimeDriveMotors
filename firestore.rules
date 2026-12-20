@@ -88,7 +88,7 @@ service cloud.firestore {
         data.baseDriverFeeUsd is number && data.baseDriverFeeUsd >= 0 && data.baseDriverFeeUsd <= 5000 &&
         data.driverRatePerKmUsd is number && data.driverRatePerKmUsd >= 0 && data.driverRatePerKmUsd <= 100 &&
         data.roundTripFuel is bool &&
-        data.maxDeliveryDistanceKm is number && data.maxDeliveryDistanceKm >= 1 && data.maxDeliveryDistanceKm <= 2000 &&
+        data.maxDeliveryDistanceKm is number && data.maxDeliveryDistanceKm >= 1 &&
         (!('installmentAnnualRatePct' in data) || (data.installmentAnnualRatePct is number && data.installmentAnnualRatePct >= 0 && data.installmentAnnualRatePct <= 60)) &&
         (!('minDownPaymentPct' in data) || (data.minDownPaymentPct is number && data.minDownPaymentPct >= 0 && data.minDownPaymentPct <= 90)) &&
         data.wallets is list && data.wallets.size() <= 12 &&
@@ -110,12 +110,12 @@ service cloud.firestore {
         isBoundedString(data.carTitle, 1, 160) &&
         data.carPriceUsd is number && data.carPriceUsd >= 0 && data.carPriceUsd <= 50000000 &&
         isBoundedString(data.deliveryAddress, 3, 400) &&
-        data.distanceKm is number && data.distanceKm > 0 && data.distanceKm <= 2000 &&
-        data.fuelCostUsd is number && data.fuelCostUsd >= 0 && data.fuelCostUsd <= 50000 &&
-        data.driverFeeUsd is number && data.driverFeeUsd >= 0 && data.driverFeeUsd <= 50000 &&
-        data.totalDispatchUsd is number && data.totalDispatchUsd >= 0 && data.totalDispatchUsd <= 100000 &&
+        data.distanceKm is number && data.distanceKm > 0 &&
+        data.fuelCostUsd is number && data.fuelCostUsd >= 0 &&
+        data.driverFeeUsd is number && data.driverFeeUsd >= 0 &&
+        data.totalDispatchUsd is number && data.totalDispatchUsd >= 0 &&
         data.cryptoCurrency in ['USDT_TRC20', 'USDT_ERC20', 'BTC', 'ETH', 'SOL', 'BNB'] &&
-        data.cryptoAmount is number && data.cryptoAmount >= 0 && data.cryptoAmount <= 10000000 &&
+        data.cryptoAmount is number && data.cryptoAmount >= 0 &&
         isBoundedString(data.walletAddress, 1, 200) &&
         data.cryptoPaymentStatus in ['awaiting_payment', 'submitted', 'verified', 'rejected'] &&
         data.orderStatus in [
@@ -161,8 +161,8 @@ service cloud.firestore {
         isBoundedString(data.customerEmail, 3, 200) &&
         data.currency in ['USDT_TRC20', 'USDT_ERC20', 'BTC', 'ETH', 'SOL', 'BNB'] &&
         isBoundedString(data.network, 1, 80) &&
-        data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 100000 &&
-        data.cryptoAmount is number && data.cryptoAmount > 0 && data.cryptoAmount <= 10000000 &&
+        data.amountUsd is number && data.amountUsd > 0 &&
+        data.cryptoAmount is number && data.cryptoAmount > 0 &&
         isBoundedString(data.walletAddress, 1, 200) &&
         isBoundedString(data.txHash, 8, 200) &&
         data.purpose == 'petrol_and_driver_dispatch' &&

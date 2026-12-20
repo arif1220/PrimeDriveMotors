@@ -120,28 +120,68 @@ export const CarDetailModal: React.FC<CarDetailModalProps> = ({
               <p className="text-sm text-slate-600 leading-relaxed">{car.description}</p>
 
               {sampleQuote ? (
-                <div className="rounded-xl bg-amber-50 border border-amber-200 p-4 space-y-2">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-amber-900">
-                    Doorstep Test Drive Preview (15 km example)
+                <div
+                  className={`rounded-xl border p-4 space-y-2 ${
+                    sampleQuote.evDriverOnly
+                      ? 'bg-emerald-50 border-emerald-200'
+                      : 'bg-amber-50 border-amber-200'
+                  }`}
+                >
+                  <p
+                    className={`text-xs font-semibold uppercase tracking-wider ${
+                      sampleQuote.evDriverOnly ? 'text-emerald-900' : 'text-amber-900'
+                    }`}
+                  >
+                    {sampleQuote.evDriverOnly
+                      ? 'EV Test Drive Advance (15 km — Driver Per-KM Only)'
+                      : 'Doorstep Test Drive Preview (15 km example)'}
                   </p>
-                  <div className="flex justify-between text-sm text-slate-700">
-                    <span>
-                      {isEv ? 'Charging eq.' : 'Round-trip petrol'} ({sampleQuote.estimatedFuelUnits}{' '}
-                      {sampleQuote.fuelUnitLabel})
-                    </span>
-                    <span className="font-mono-num font-semibold">
-                      {formatUsd(sampleQuote.fuelCostUsd)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-sm text-slate-700">
-                    <span>Driver supervision fee</span>
-                    <span className="font-mono-num font-semibold">
-                      {formatUsd(sampleQuote.driverFeeUsd)}
-                    </span>
-                  </div>
-                  <div className="pt-2 border-t border-amber-200/80 flex justify-between text-sm font-bold text-[#0A0F1A]">
+                  {sampleQuote.evDriverOnly ? (
+                    <>
+                      <div className="flex justify-between text-sm text-slate-700">
+                        <span>Fuel / Charging &amp; base fee</span>
+                        <span className="font-mono-num font-semibold text-emerald-700">$0 (Waived)</span>
+                      </div>
+                      <div className="flex justify-between text-sm text-slate-700">
+                        <span>
+                          Driver ({sampleQuote.distanceKm} km &times; $
+                          {showroomSettings.driverRatePerKmUsd.toFixed(2)}/km)
+                        </span>
+                        <span className="font-mono-num font-semibold">
+                          {formatUsd(sampleQuote.driverFeeUsd)}
+                        </span>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="flex justify-between text-sm text-slate-700">
+                        <span>
+                          Round-trip petrol ({sampleQuote.estimatedFuelUnits}{' '}
+                          {sampleQuote.fuelUnitLabel})
+                        </span>
+                        <span className="font-mono-num font-semibold">
+                          {formatUsd(sampleQuote.fuelCostUsd)}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm text-slate-700">
+                        <span>Driver supervision fee</span>
+                        <span className="font-mono-num font-semibold">
+                          {formatUsd(sampleQuote.driverFeeUsd)}
+                        </span>
+                      </div>
+                    </>
+                  )}
+                  <div
+                    className={`pt-2 border-t flex justify-between text-sm font-bold text-[#0A0F1A] ${
+                      sampleQuote.evDriverOnly ? 'border-emerald-200/80' : 'border-amber-200/80'
+                    }`}
+                  >
                     <span>Due Upfront (Crypto Only)</span>
-                    <span className="font-mono-num text-amber-800">
+                    <span
+                      className={`font-mono-num ${
+                        sampleQuote.evDriverOnly ? 'text-emerald-800' : 'text-amber-800'
+                      }`}
+                    >
                       {formatUsd(sampleQuote.totalDispatchUsd)}
                     </span>
                   </div>

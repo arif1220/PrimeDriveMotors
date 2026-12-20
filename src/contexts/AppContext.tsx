@@ -113,7 +113,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const refreshCars = useCallback(async () => {
     try {
-      const snap = await getDocs(query(collection(db, 'cars'), limit(100)));
+      const snap = await getDocs(query(collection(db, 'cars'), limit(150)));
       if (!snap.empty) {
         const list = snap.docs
           .map((d) => ({ ...(d.data() as CarVehicle), id: d.id }))

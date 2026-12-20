@@ -368,7 +368,7 @@ export const AdminPricingAndWalletsTab: React.FC = () => {
           </div>
           <div>
             <label className="block text-xs font-semibold text-slate-600 mb-1">
-              Driver Rate ($ / km)
+              Driver Rate ($ / km — used for EVs)
             </label>
             <input
               type="number"
@@ -382,13 +382,14 @@ export const AdminPricingAndWalletsTab: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 text-sm">
           <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1">Max Delivery (km)</label>
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Default Distance Ref (km) — Unlimited Allowed
+            </label>
             <input
               type="number"
-              min={5}
-              max={1000}
+              min={1}
               value={draft.maxDeliveryDistanceKm}
-              onChange={(e) => setDraft({ ...draft, maxDeliveryDistanceKm: Number(e.target.value) })}
+              onChange={(e) => setDraft({ ...draft, maxDeliveryDistanceKm: Math.max(1, Number(e.target.value) || 1) })}
               className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-num"
             />
           </div>
