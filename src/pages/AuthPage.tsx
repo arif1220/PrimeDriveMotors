@@ -29,10 +29,25 @@ export const AuthPage: React.FC = () => {
       navigate('/dashboard');
     } catch (err) {
       const code = (err as { code?: string })?.code || '';
+      const host = typeof window !== 'undefined' ? window.location.hostname : '';
       if (code === 'auth/popup-closed-by-user') {
         setErrorMsg('Sign-in popup was closed before completing.');
+      } else if (code === 'auth/cancelled-popup-request') {
+        setErrorMsg('Another sign-in popup was already open. Please try again.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setErrorMsg(
+          `This domain (${host}) is not authorized in Firebase Authentication. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`,
+        );
+      } else if (code === 'auth/popup-blocked') {
+        setErrorMsg('Your browser blocked the Google Sign-In popup. Please allow popups for this site and try again.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setErrorMsg('Google Sign-In is not enabled in Firebase Console → Authentication → Sign-in method.');
+      } else if (code === 'auth/network-request-failed') {
+        setErrorMsg('Network error during Google Sign-In. Check your internet connection and try again.');
       } else {
-        setErrorMsg('Google Sign-In failed. Please allow popups and try again.');
+        setErrorMsg(
+          `Google Sign-In failed${code ? ` (${code})` : ''}. Check popups and confirm "${host}" is listed in Firebase Authorized domains.`,
+        );
       }
     } finally {
       setBusy(false);
