@@ -29,7 +29,7 @@ export const CarCard: React.FC<CarCardProps> = ({
   );
 
   return (
-    <article className="group bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 flex flex-col">
+    <article className="group h-full bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-xl hover:border-amber-400/60 hover:-translate-y-1.5 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col">
       {/* Visual Media Container */}
       <button
         type="button"

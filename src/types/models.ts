@@ -118,6 +118,8 @@ export interface ShowroomSettings {
   installmentAnnualRatePct?: number;
   /** Optional minimum down payment percentage for installment plans (editable in Admin). */
   minDownPaymentPct?: number;
+  /** Optional Telegram channel or support link shown in the floating button and footer. */
+  telegramUrl?: string;
   wallets: CryptoWalletConfig[];
   distancePresets: DistanceZonePreset[];
   updatedAt?: unknown;

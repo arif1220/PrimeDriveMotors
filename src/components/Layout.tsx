@@ -13,7 +13,8 @@ import {
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { useApp } from '../contexts/AppContext';
 import { db } from '../firebase/config';
-import { isValidEmail, makeSafeId } from '../utils/businessRules';
+import { isSafeUrl, isValidEmail, makeSafeId } from '../utils/businessRules';
+import { TelegramIcon } from './MotionPrimitives';
 
 const NAV_LINKS = [
   { label: 'Inventory', path: '/inventory' },
@@ -42,6 +43,8 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   const portalPath = role === 'admin' ? '/admin' : role === 'driver' ? '/driver' : '/dashboard';
   const portalLabel =
     role === 'admin' ? 'Admin Panel' : role === 'driver' ? 'Driver Portal' : 'My Orders';
+  const rawTelegram = showroomSettings.telegramUrl?.trim() || 'https://t.me/PrimeDriveMotors';
+  const telegramHref = isSafeUrl(rawTelegram) ? rawTelegram : 'https://t.me/PrimeDriveMotors';
 
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -155,7 +158,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
 
         {mobileMenuOpen ? (
-          <div className="md:hidden border-t border-white/10 bg-[#0A0F1A] px-4 py-4 space-y-2">
+          <div className="md:hidden border-t border-white/10 bg-[#0A0F1A] px-4 py-4 space-y-2 menu-slide-down">
             {NAV_LINKS.map((item) => (
               <button
                 key={item.path}
@@ -287,6 +290,17 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 </button>
               </li>
               <li>
+                <a
+                  href={telegramHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-[#38BDF8] hover:text-[#7DD3FC] transition-colors cursor-pointer"
+                >
+                  <TelegramIcon className="w-4 h-4" />
+                  Join on Telegram
+                </a>
+              </li>
+              <li>
                 <button onClick={() => navigate('/legal/crypto-policy')} className="hover:text-amber-400 cursor-pointer">
                   Crypto-Only Policy
                 </button>
@@ -349,12 +363,28 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         </div>
       </footer>
 
+      {/* Floating Animated Telegram CTA Button */}
+      <a
+        href={telegramHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat with PrimeDrive Motors on Telegram"
+        className="group fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 h-12 px-3.5 sm:px-4 rounded-full bg-[#229ED9] hover:bg-[#1C8EC6] text-white font-semibold text-sm shadow-xl shadow-[#229ED9]/35 transition-all duration-200 telegram-float-btn focus:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0A0F1A]"
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 rounded-full border-2 border-[#229ED9]/70 pointer-events-none telegram-halo"
+        />
+        <TelegramIcon className="w-5 h-5 shrink-0 relative z-10 transition-transform duration-200 group-hover:scale-110 group-hover:-rotate-6" />
+        <span className="relative z-10 whitespace-nowrap hidden sm:inline">Telegram</span>
+      </a>
+
       {/* Toast Notifications */}
-      <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+      <div className="fixed bottom-20 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0">
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm ${
+            className={`toast-slide-in pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm ${
               toast.tone === 'success'
                 ? 'bg-[#0A0F1A] border-emerald-500/40 text-emerald-100'
                 : toast.tone === 'error'

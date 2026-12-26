@@ -15,35 +15,35 @@ import { LegalPageView, ReviewsPage } from './pages/PublicInfoPages';
 const AppRouter: React.FC = () => {
   const { route } = useApp();
 
+  let view: React.ReactNode;
   if (route === '/inventory' || route.startsWith('/cars/')) {
-    return <InventoryPage />;
-  }
-  if (route === '/order') {
-    return <TestDriveOrderPage />;
-  }
-  if (route === '/chat') {
-    return <SupportChatPage />;
-  }
-  if (route === '/login') {
-    return <AuthPage />;
-  }
-  if (route === '/dashboard') {
-    return <CustomerDashboard />;
-  }
-  if (route === '/driver') {
-    return <StaffDashboard />;
-  }
-  if (route === '/admin') {
-    return <AdminDashboard />;
-  }
-  if (route === '/reviews') {
-    return <ReviewsPage />;
-  }
-  if (route.startsWith('/legal/')) {
+    view = <InventoryPage />;
+  } else if (route === '/order') {
+    view = <TestDriveOrderPage />;
+  } else if (route === '/chat') {
+    view = <SupportChatPage />;
+  } else if (route === '/login') {
+    view = <AuthPage />;
+  } else if (route === '/dashboard') {
+    view = <CustomerDashboard />;
+  } else if (route === '/driver') {
+    view = <StaffDashboard />;
+  } else if (route === '/admin') {
+    view = <AdminDashboard />;
+  } else if (route === '/reviews') {
+    view = <ReviewsPage />;
+  } else if (route.startsWith('/legal/')) {
     const slug = route.replace('/legal/', '');
-    return <LegalPageView slug={slug} />;
+    view = <LegalPageView slug={slug} />;
+  } else {
+    view = <HomePage />;
   }
-  return <HomePage />;
+
+  return (
+    <div key={route} className="page-slide-enter">
+      {view}
+    </div>
+  );
 };
 
 export default function App() {

@@ -75,6 +75,7 @@ export const DEFAULT_SHOWROOM_SETTINGS: ShowroomSettings = {
   walletsConfigured: true,
   installmentAnnualRatePct: 0,
   minDownPaymentPct: 20,
+  telegramUrl: 'https://t.me/PrimeDriveMotors',
   wallets: DEFAULT_CRYPTO_WALLETS,
   distancePresets: [
     { label: 'Nearby Zone', distanceKm: 5, areaNote: 'Within 5 km of showroom hub' },

@@ -91,6 +91,7 @@ service cloud.firestore {
         data.maxDeliveryDistanceKm is number && data.maxDeliveryDistanceKm >= 1 &&
         (!('installmentAnnualRatePct' in data) || (data.installmentAnnualRatePct is number && data.installmentAnnualRatePct >= 0 && data.installmentAnnualRatePct <= 60)) &&
         (!('minDownPaymentPct' in data) || (data.minDownPaymentPct is number && data.minDownPaymentPct >= 0 && data.minDownPaymentPct <= 90)) &&
+        isOptionalString(data, 'telegramUrl', 300) &&
         data.wallets is list && data.wallets.size() <= 12 &&
         (!('distancePresets' in data) || (data.distancePresets is list && data.distancePresets.size() <= 12));
     }
@@ -278,7 +279,7 @@ service cloud.firestore {
           'hoursPlaceholder', 'petrolPricePerLiterUsd', 'electricRatePerUnitUsd',
           'baseDriverFeeUsd', 'driverRatePerKmUsd', 'roundTripFuel',
           'maxDeliveryDistanceKm', 'walletsConfigured', 'installmentAnnualRatePct',
-          'minDownPaymentPct', 'wallets', 'distancePresets', 'updatedAt'
+          'minDownPaymentPct', 'telegramUrl', 'wallets', 'distancePresets', 'updatedAt'
         ]);
       allow delete: if false;
     }

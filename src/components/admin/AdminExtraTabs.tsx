@@ -441,6 +441,18 @@ export const AdminPricingAndWalletsTab: React.FC = () => {
               className="w-full px-3 py-2 rounded-lg border border-slate-300 font-mono-num"
             />
           </div>
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-slate-600 mb-1">
+              Telegram Channel / Support Link (shown on floating Telegram button &amp; footer)
+            </label>
+            <input
+              type="url"
+              placeholder="https://t.me/YourChannelOrUsername"
+              value={draft.telegramUrl ?? ''}
+              onChange={(e) => setDraft({ ...draft, telegramUrl: e.target.value })}
+              className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
+            />
+          </div>
         </div>
       </div>
 

@@ -48,3 +48,258 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/* =========================================================================
+   GPU-Composited Slide & Showroom Motion System
+   ========================================================================= */
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform: scale(1.01) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.08) translate3d(-1.5%, -0.8%, 0);
+  }
+}
+
+@keyframes heroSlideUp {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes pageSlideEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes slideProgressFill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes brandMarqueeLeft {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes brandMarqueeRight {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes telegramFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+@keyframes telegramRing {
+  0% {
+    opacity: 0.4;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.55);
+  }
+}
+
+@keyframes menuSlideDown {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes toastSlideIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(24px, 0, 0) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes faqExpand {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-ken-burns {
+  animation: kenBurnsSlow 7s ease-out forwards;
+  will-change: transform;
+}
+
+.hero-content-stagger > * {
+  opacity: 0;
+  animation: heroSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.hero-content-stagger > *:nth-child(1) { animation-delay: 0.05s; }
+.hero-content-stagger > *:nth-child(2) { animation-delay: 0.14s; }
+.hero-content-stagger > *:nth-child(3) { animation-delay: 0.23s; }
+.hero-content-stagger > *:nth-child(4) { animation-delay: 0.32s; }
+.hero-content-stagger > *:nth-child(5) { animation-delay: 0.4s; }
+
+.page-slide-enter {
+  animation: pageSlideEnter 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.slide-progress-fill {
+  transform-origin: left center;
+  animation: slideProgressFill var(--slide-duration, 5500ms) linear forwards;
+}
+
+.slide-progress-paused {
+  animation-play-state: paused;
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: brandMarqueeLeft 42s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: brandMarqueeRight 46s linear infinite;
+  will-change: transform;
+}
+
+.marquee-shell:hover .marquee-track-left,
+.marquee-shell:hover .marquee-track-right {
+  animation-play-state: paused;
+}
+
+.telegram-float-btn {
+  animation: telegramFloat 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.telegram-float-btn:hover {
+  animation-play-state: paused;
+}
+
+.telegram-halo {
+  animation: telegramRing 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  will-change: transform, opacity;
+}
+
+.menu-slide-down {
+  animation: menuSlideDown 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.toast-slide-in {
+  animation: toastSlideIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.faq-expand {
+  animation: faqExpand 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.reveal-base {
+  transition:
+    opacity 0.65s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-hidden-up {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+}
+
+.reveal-hidden-left {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0);
+}
+
+.reveal-hidden-right {
+  opacity: 0;
+  transform: translate3d(28px, 0, 0);
+}
+
+.reveal-hidden-zoom {
+  opacity: 0;
+  transform: scale(0.96);
+}
+
+.reveal-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* Smooth horizontal mask edges for marquee */
+.marquee-fade-mask {
+  mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+  -webkit-mask-image: linear-gradient(to right, transparent, black 6%, black 94%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-ken-burns,
+  .hero-content-stagger > *,
+  .page-slide-enter,
+  .slide-progress-fill,
+  .marquee-track-left,
+  .marquee-track-right,
+  .telegram-float-btn,
+  .telegram-halo,
+  .menu-slide-down,
+  .toast-slide-in,
+  .faq-expand {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .reveal-base,
+  .reveal-hidden-up,
+  .reveal-hidden-left,
+  .reveal-hidden-right,
+  .reveal-hidden-zoom {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
